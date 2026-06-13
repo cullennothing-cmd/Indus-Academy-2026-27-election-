@@ -1,0 +1,348 @@
+import json
+import os
+import time
+import random
+from datetime import datetime
+
+# ============== CONFIGURATION ==============
+ADMIN_PASSWORD = "indus2026"
+PUBLIC_CODE = "56655665"
+VOTES_FILE = "votes.json"
+VOTERS_FILE = "voters.json"
+BACKUP_FILE = "votes_backup.json"
+
+# ============== COLORS ==============
+class Colors:
+    RED = '\033[91m'
+    GREEN = '\033[92m'
+    YELLOW = '\033[93m'
+    BLUE = '\033[94m'
+    MAGENTA = '\033[95m'
+    CYAN = '\033[96m'
+    WHITE = '\033[97m'
+    BOLD = '\033[1m'
+    RESET = '\033[0m'
+
+# ============== CANDIDATE DATA ==============
+candidates = {
+    "Head Boy": [
+        {"name": "Rishav Baruah", "manifesto": "Discipline & Excellence"},
+        {"name": "Aiatijiya Parashar", "manifesto": "Unity & Progress"}
+    ],
+    "Head Girl": [
+        {"name": "Kuhelika Koumodi Kashyap", "manifesto": "Leadership & Care"},
+        {"name": "Deekshita Thakuria", "manifesto": "Innovation & Teamwork"}
+    ],
+    "Assistant Head Boy": [
+        {"name": "Chanakya S. Saikia", "manifesto": "Dedication & Service"},
+        {"name": "Abhraneel Bhargav Saikia", "manifesto": "Vision & Change"},
+        {"name": "Mehaan Kumar", "manifesto": "Integrity & Hardwork"}
+    ],
+    "Assistant Head Girl": [
+        {"name": "Udbhasita Bhuyan", "manifesto": "Empowerment & Support"},
+        {"name": "Tanisha Ahmed", "manifesto": "Creativity & Growth"}
+    ],
+    "Sports Secretary (Boy)": [
+        {"name": "Paran Jyoti Deka", "manifesto": "Sports for All"},
+        {"name": "Jeet Chetri", "manifesto": "Champion Spirit"}
+    ],
+    "Sports Secretary (Girl)": [
+        {"name": "Daizy Sarmah", "manifesto": "Strong Women, Strong Sports"},
+        {"name": "Biprajita Basumatary", "manifesto": "Empower through Sports"}
+    ],
+    "Cultural Secretary (Boy)": [
+        {"name": "Hridoy Jyoti Das", "manifesto": "Culture is Identity"},
+        {"name": "Ayush Bora", "manifesto": "Arts Unite Us"}
+    ],
+    "Cultural Secretary (Girl)": [
+        {"name": "Jagriti Deuri", "manifesto": "Celebrate Diversity"},
+        {"name": "Riya Barman", "manifesto": "Creative Expressions"}
+    ]
+}
+
+# ============== UTILITY FUNCTIONS ==============
+def clear_screen():
+    os.system('cls' if os.name == 'nt' else 'clear')
+
+def print_header(title):
+    print(f"\n{Colors.CYAN}{'═' * 60}")
+    print(f"  {title}")
+    print(f"{'═' * 60}{Colors.RESET}\n")
+
+def print_banner():
+    banner = f"""
+{Colors.CYAN}{Colors.BOLD}
+╔═══════════════════════════════════════════════════════════════╗
+║         🏫 INDUS ACADEMY STUDENT COUNCIL ELECTION 🏫      ║
+║                  Session 2026-27                         ║
+╚═══════════════════════════════════════════════════════════════╝
+{Colors.RESET}
+    """
+    print(banner)
+
+# ============== DATA MANAGEMENT ==============
+def load_votes():
+    if os.path.exists(VOTES_FILE):
+        with open(VOTES_FILE, "r") as f:
+            return json.load(f)
+    return initialize_votes()
+
+def load_voters():
+    if os.path.exists(VOTERS_FILE):
+        with open(VOTERS_FILE, "r") as f:
+            return json.load(f)
+    return []
+
+def save_votes(votes):
+    with open(VOTES_FILE, "w") as f:
+        json.dump(votes, f, indent=4)
+
+def save_voters(voters):
+    with open(VOTERS_FILE, "w") as f:
+        json.dump(voters, f, indent=4)
+
+def create_backup():
+    if os.path.exists(VOTES_FILE):
+        with open(VOTES_FILE, "r") as src:
+            votes_data = json.load(src)
+        with open(BACKUP_FILE, "w") as dst:
+            json.dump(votes_data, dst, indent=4)
+        print(f"\n{Colors.GREEN}✓ Backup created successfully!{Colors.RESET}")
+
+def initialize_votes():
+    votes = {}
+    for post in candidates:
+        for candidate in candidates[post]:
+            votes[candidate["name"]] = 0
+    return votes
+
+# ============== VOTING FUNCTIONS ==============
+def display_candidates(post, candidates_list):
+    print(f"\n{Colors.YELLOW}{Colors.BOLD}📌 {post.upper()}{Colors.RESET}")
+    print("-" * 60)
+    
+    for i, candidate in enumerate(candidates_list, start=1):
+        name = candidate["name"]
+        manifesto = candidate["manifesto"]
+        print(f"  {Colors.CYAN}{i}.{Colors.RESET} {Colors.BOLD}{name}{Colors.RESET}")
+        print(f"     📝 Manifesto: {Colors.MAGENTA}{manifesto}{Colors.RESET}")
+        print()
+
+def cast_vote(votes, voters_list):
+    voter_id = input(f"{Colors.CYAN}Enter your Voter ID: {Colors.RESET}").strip().upper()
+    
+    if not voter_id:
+        print(f"{Colors.RED}✗ Voter ID cannot be empty!{Colors.RESET}")
+        return
+    
+    if voter_id in voters_list:
+        print(f"{Colors.RED}✗ You have already voted!{Colors.RESET}")
+        return
+    
+    print(f"\n{Colors.GREEN}✓ Welcome! Please cast your votes.{Colors.RESET}")
+    print(f"{Colors.YELLOW}--- Press 0 to skip a position ---{Colors.RESET}\n")
+    
+    time.sleep(0.5)
+    
+    for post, candidates_list in candidates.items():
+        display_candidates(post, candidates_list)
+        
+        while True:
+            try:
+                choice = int(input(f"{Colors.CYAN}Select candidate (0 to skip): {Colors.RESET}"))
+                
+                if choice == 0:
+                    print(f"{Colors.YELLOW}⏭ Skipped{Colors.RESET}")
+                    break
+                
+                if 1 <= choice <= len(candidates_list):
+                    selected = candidates_list[choice - 1]["name"]
+                    votes[selected] += 1
+                    
+                    print(f"\n{Colors.GREEN}✓ Voted for {selected}!{Colors.RESET} 🎉")
+                    time.sleep(0.8)
+                    break
+                else:
+                    print(f"{Colors.RED}✗ Invalid choice. Select 1-{len(candidates_list)}{Colors.RESET}")
+            except ValueError:
+                print(f"{Colors.RED}✗ Please enter a valid number!{Colors.RESET}")
+    
+    voters_list.append(voter_id)
+    save_votes(votes)
+    save_voters(voters_list)
+    
+    print(f"\n{Colors.GREEN}{Colors.BOLD}🎊 Thank you for voting! Your voice matters.{Colors.RESET}")
+    time.sleep(2)
+
+# ============== RESULTS FUNCTIONS ==============
+def show_results(votes):
+    print_header("📊 ELECTION RESULTS")
+    print(f"{Colors.CYAN}Updated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}{Colors.RESET}\n")
+    
+    total_votes = sum(votes.values())
+    
+    print(f"{Colors.YELLOW}📈 Total Votes Cast: {total_votes}{Colors.RESET}\n")
+    
+    for post, candidates_list in candidates.items():
+        print(f"\n{Colors.BOLD}{Colors.MAGENTA}▸ {post}{Colors.RESET}")
+        print("─" * 55)
+        
+        # Sort candidates by votes
+        sorted_candidates = sorted(
+            [{"name": c["name"]} for c in candidates_list],
+            key=lambda x: votes[x["name"]],
+            reverse=True
+        )
+        
+        # Display with vote percentages
+        for ranked in sorted_candidates:
+            name = ranked["name"]
+            vote_count = votes[name]
+            percentage = (vote_count / total_votes * 100) if total_votes > 0 else 0
+            
+            # Visual bar
+            bar_length = int(percentage / 2)
+            bar = "█" * bar_length + "░" * (50 - bar_length)
+            
+            print(f"  {name:<35} {vote_count:>4} ({percentage:5.1f}%)")
+            print(f"  {Colors.CYAN}{bar}{Colors.RESET}")
+        
+        # Show leader(s)
+        max_votes = max(votes[c["name"]] for c in candidates_list)
+        leaders = [c["name"] for c in candidates_list if votes[c["name"]] == max_votes]
+        
+        if max_votes > 0:
+            if len(leaders) > 1:
+                print(f"\n  {Colors.YELLOW}★ Leaders: {', '.join(leaders)} ({max_votes} votes each){Colors.RESET}")
+            else:
+                print(f"\n  {Colors.GREEN}★ Leader: {leaders[0]} ({max_votes} votes){Colors.RESET}")
+        else:
+            print(f"\n  {Colors.RED}★ No votes yet{Colors.RESET}")
+    
+    print(f"\n{Colors.CYAN}{'=' * 55}{Colors.RESET}")
+
+def export_results(votes):
+    filename = f"results_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    
+    with open(filename, "w") as f:
+        f.write("Position,Candidate,Votes,Percentage\n")
+        
+        total_votes = sum(votes.values())
+        
+        for post, candidates_list in candidates.items():
+            for candidate in candidates_list:
+                name = candidate["name"]
+                vote_count = votes[name]
+                percentage = (vote_count / total_votes * 100) if total_votes > 0 else 0
+                f.write(f'"{post}","{name}",{vote_count},{percentage:.2f}\n')
+    
+    print(f"{Colors.GREEN}✓ Results exported to: {filename}{Colors.RESET}")
+
+# ============== ADMIN FUNCTIONS ==============
+def admin_menu(votes, voters_list):
+    while True:
+        print(f"\n{Colors.RED}{Colors.BOLD}⚙ ADMIN PANEL{Colors.RESET}")
+        print("─" * 40)
+        print("1. View All Votes")
+        print("2. Create Backup")
+        print("3. Reset Election")
+        print("4. Add Voter")
+        print("5. Export Results to CSV")
+        print("6. Return to Main Menu")
+        
+        choice = input(f"\n{Colors.CYAN}Select: {Colors.RESET}").strip()
+        
+        if choice == "1":
+            show_results(votes)
+            input(f"\n{Colors.YELLOW}Press Enter to continue...{Colors.RESET}")
+        
+        elif choice == "2":
+            create_backup()
+        
+        elif choice == "3":
+            confirm = input(f"\n{Colors.RED}Type 'RESET' to confirm: {Colors.RESET}").strip()
+            if confirm == "RESET":
+                backup_current = {}
+                for post in candidates:
+                    for candidate in candidates[post]:
+                        backup_current[candidate["name"]] = votes[candidate["name"]]
+                
+                with open(f"pre_reset_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json", "w") as f:
+                    json.dump(backup_current, f, indent=4)
+                
+                votes = initialize_votes()
+                voters_list = []
+                save_votes(votes)
+                save_voters(voters_list)
+                print(f"{Colors.GREEN}✓ Election reset complete!{Colors.RESET}")
+            else:
+                print(f"{Colors.YELLOW}Cancelled.{Colors.RESET}")
+        
+        elif choice == "4":
+            new_voter = input(f"{Colors.CYAN}Enter new Voter ID: {Colors.RESET}").strip().upper()
+            if new_voter and new_voter not in voters_list:
+                voters_list.append(new_voter)
+                save_voters(voters_list)
+                print(f"{Colors.GREEN}✓ Voter added!{Colors.RESET}")
+            else:
+                print(f"{Colors.RED}✗ Invalid or duplicate ID!{Colors.RESET}")
+        
+        elif choice == "5":
+            export_results(votes)
+        
+        elif choice == "6":
+            break
+
+# ============== MAIN FUNCTION ==============
+def main():
+    votes = load_votes()
+    voters_list = load_voters()
+    
+    while True:
+        clear_screen()
+        print_banner()
+        
+        print(f"{Colors.WHITE}Select an option:{Colors.RESET}")
+        print(f"  {Colors.CYAN}1.{Colors.RESET} 🗳 Cast Vote")
+        print(f"  {Colors.CYAN}2.{Colors.RESET} 📊 View Results (Use Code: 56655665)")
+        print(f"  {Colors.CYAN}3.{Colors.RESET} ⚙ Admin Panel")
+        print(f"  {Colors.CYAN}4.{Colors.RESET} 🚪 Exit")
+        
+        choice = input(f"\n{Colors.YELLOW}>>> {Colors.RESET}").strip()
+        
+        if choice == "1":
+            cast_vote(votes, voters_list)
+        
+        elif choice == "2":
+            clear_screen()
+            code = input(f"{Colors.CYAN}Enter Results Code: {Colors.RESET}").strip()
+            if code == PUBLIC_CODE:
+                clear_screen()
+                show_results(votes)
+                input(f"\n{Colors.YELLOW}Press Enter to continue...{Colors.RESET}")
+            else:
+                print(f"{Colors.RED}✗ Invalid Code!{Colors.RESET}")
+                time.sleep(1)
+        
+        elif choice == "3":
+            password = input(f"{Colors.RED}Enter Admin Password: {Colors.RESET}").strip()
+            if password == ADMIN_PASSWORD:
+                clear_screen()
+                admin_menu(votes, voters_list)
+            else:
+                print(f"{Colors.RED}✗ Incorrect Password!{Colors.RESET}")
+                time.sleep(1)
+        
+        elif choice == "4":
+            clear_screen()
+            print(f"\n{Colors.GREEN}{Colors.BOLD}")
+            print("🎉 Thank you for participating in Indus Academy Student Council Election 2026-27! 🎉")
+            print(f"{Colors.RESET}")
+            break
+        
+        else:
+            print(f"{Colors.RED}✗ Invalid Choice!{Colors.RESET}")
+            time.sleep(1)
+
+if __name__ == "__main__":
+    main()
